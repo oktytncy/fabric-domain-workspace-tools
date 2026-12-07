@@ -15,6 +15,20 @@ Python scripts to assign Microsoft Fabric workspaces to domains in bulk (by work
 | `list_tenant_items.py` | Lists all items in all tenant workspaces and writes them to a CSV file. |
 | `fabric_domain_common.py` | Shared code: sign-in, Fabric API calls, input file reading, reports. |
 
+## Built on the official API
+
+`assign_workspaces_by_capacities.py` is a wrapper around the Fabric Admin API
+[Domains - Assign Domain Workspaces By Capacities](https://learn.microsoft.com/rest/api/fabric/admin/domains/assign-domain-workspaces-by-capacities)
+(`POST /v1/admin/domains/{domainId}/assignWorkspacesByCapacities`).
+The same action is also available in the Fabric admin portal: open the domain, select **Assign workspaces > Assign by capacity**.
+
+For a single capacity, the portal or one API call is enough. The script adds:
+
+- A mapping file for many capacities, domains and subdomains (names are resolved to IDs).
+- A dry-run that shows which workspaces are already in the target domain, have no domain, or will be moved.
+- Waiting for the long running operation to finish.
+- A check after the run: it reads the workspaces again and reports any workspace that is not in the target domain.
+
 ## Prerequisites
 
 1. Python 3.10 or later.
@@ -100,8 +114,9 @@ Each run writes a short report to `reports/`.
 
 ## Notes and limitations
 
-- `domain_ops.py both` first removes the current domain assignments and then assigns the new ones. If the second step fails, workspaces can stay without a domain. Use `reassign` alone where possible: the assign API overrides an existing domain assignment, unless bulk reassignment is blocked in the domain management tenant settings.
-- `assign_workspaces_by_capacities.py` assigns the workspaces that are on the capacity when it runs. The documentation does not say that workspaces added to the capacity later are assigned automatically, so run it again when needed.
+- `domain_ops.py both` first removes the current domain assignments and then assigns the new ones. If the second step fails, workspaces can stay without a domain. Use `reassign` alone where possible: the assign API can override an existing domain assignment (see the tenant setting below).
+- Existing domain assignments are overridden only if the tenant setting **Allow tenant and domain admins to override workspace assignments (preview)** is enabled. Otherwise those workspaces keep their current domain, and the check after the run lists them.
+- Assign by capacity affects only the workspaces that are on the capacity when it runs, and excludes "My workspaces". Workspaces added to the capacity later are not assigned; run the script again when needed. See [Fabric domains](https://learn.microsoft.com/fabric/governance/domains#assign-by-capacity).
 - The verification step checks only active workspaces of type `Workspace` (personal workspaces are not counted).
 - The workspace-based scripts count a successful API response as done. They do not read the workspaces again to check the final state.
 - The assign API allows at most 10 requests per minute per principal. Throttling (HTTP 429) is retried once, using the `Retry-After` header.
@@ -109,6 +124,7 @@ Each run writes a short report to `reports/`.
 
 ## References
 
+- [Fabric domains: Assign workspaces to domains and subdomains](https://learn.microsoft.com/fabric/governance/domains#assign-workspaces-to-domains-and-subdomains)
 - [Domains - Assign Domain Workspaces By Ids](https://learn.microsoft.com/rest/api/fabric/admin/domains/assign-domain-workspaces-by-ids)
 - [Domains - Unassign Domain Workspaces By Ids](https://learn.microsoft.com/rest/api/fabric/admin/domains/unassign-domain-workspaces-by-ids)
 - [Domains - Assign Domain Workspaces By Capacities](https://learn.microsoft.com/rest/api/fabric/admin/domains/assign-domain-workspaces-by-capacities)
