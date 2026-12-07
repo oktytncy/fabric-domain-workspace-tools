@@ -1,0 +1,28 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Run output
+reports/
+
+# Real input files (may contain tenant data). Use the *.example.csv files as templates.
+assign_items.csv
+deassign_items.csv
+capacity_assign_items.csv
+*.xlsx
+*.xlsm
+*.xls
+*.tsv
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
